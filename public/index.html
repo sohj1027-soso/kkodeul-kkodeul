@@ -32,15 +32,16 @@
   <script>
     const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
     const JUNG="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";
-    const SP={ㅘ:"ㅗㅏ",ㅙ:"ㅗㅐ",ㅚ:"ㅗㅣ",ㅝ:"ㅜㅓ",ㅞ:"ㅜㅔ",ㅟ:"ㅜㅣ",ㅢ:"ㅡㅣ",ㄳ:"ㄱㅅ",ㄵ:"ㄴㅈ",ㄶ:"ㄴㅎ",ㄺ:"ㄹㄱ",ㄻ:"ㄹㅁ",ㄼ:"ㄹㅂ",ㄽ:"ㄹㅅ",ㄾ:"ㄹㅌ",ㄿ:"ㄹㅍ",ㅀ:"ㄹㅎ",ㅄ:"ㅂㅅ"};
+    const SP={ㄲ:"ㄱㄱ",ㄸ:"ㄷㄷ",ㅃ:"ㅂㅂ",ㅆ:"ㅅㅅ",ㅉ:"ㅈㅈ",ㅐ:"ㅏㅣ",ㅒ:"ㅑㅣ",ㅔ:"ㅓㅣ",ㅖ:"ㅕㅣ",ㅘ:"ㅗㅏ",ㅙ:"ㅗㅏㅣ",ㅚ:"ㅗㅣ",ㅝ:"ㅜㅓ",ㅞ:"ㅜㅓㅣ",ㅟ:"ㅜㅣ",ㅢ:"ㅡㅣ",ㄳ:"ㄱㅅ",ㄵ:"ㄴㅈ",ㄶ:"ㄴㅎ",ㄺ:"ㄹㄱ",ㄻ:"ㄹㅁ",ㄼ:"ㄹㅂ",ㄽ:"ㄹㅅ",ㄾ:"ㄹㅌ",ㄿ:"ㄹㅍ",ㅀ:"ㄹㅎ",ㅄ:"ㅂㅅ"};
     const JONG=" ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+    const KEY_C="ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ",KEY_V="ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ";
     const jamo=s=>[...s].flatMap(c=>{const n=c.charCodeAt(0)-44032;if(n<0||n>11171)return SP[c]?[...SP[c]]:[c];return [CHO[n/588|0],JUNG[(n%588)/28|0],JONG[n%28]].filter(x=>x!==" ").flatMap(x=>SP[x]?[...SP[x]]:[x])});
     const $=id=>document.getElementById(id);let hist=[],done=0,key="kk",current=[];
     const msg=t=>$('m').textContent=t,save=()=>{try{localStorage[key]=JSON.stringify({hist,done})}catch{}};
     function draw(){const board=$('b');board.innerHTML='';for(let i=0;i<6;i++){const row=document.createElement('div');row.className='row';row.setAttribute('aria-label',`${i+1}번째 시도`);const h=hist[i];for(let k=0;k<12;k++){const cell=document.createElement('div');cell.className='c';if(h){cell.textContent=h.g[k]||'';if(h.r[k])cell.classList.add(h.r[k])}else if(i===hist.length&&!done&&current[k]){cell.textContent=current[k];cell.classList.add('typed')}row.append(cell)}board.append(row)}$('del').disabled=!!done||current.length===0;$('s').disabled=!!done}
     function addLetter(letter){if(done||current.length>=12)return;current.push(...jamo(letter));current=current.slice(0,12);msg('');draw()}
     function addKeys(containerId,letters){for(const letter of letters){const button=document.createElement('button');button.type='button';button.textContent=letter;button.setAttribute('aria-label',`${letter} 입력`);button.onclick=()=>addLetter(letter);$(containerId).append(button)}}
-    addKeys('consonants',[...CHO]);addKeys('vowels',[...JUNG]);
+    addKeys('consonants',[...KEY_C]);addKeys('vowels',[...KEY_V]);
     async function submit(){if(done)return;if(current.length!==12)return msg(`12칸을 채워주세요 (${current.length}/12)`);const guess=current.join(''),last=hist.length===5;try{const response=await fetch('/api/guess',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({guess,last})});const data=await response.json();if(!response.ok)return msg(data.error||'정답을 확인하지 못했어요.');hist.push({g:current.slice(),r:data.res});current=[];msg('');if(data.res.every(x=>x==='correct')){done=1;msg(`🎉 ${hist.length}번 만에 정답! — ${data.answer}`)}else if(last){done=1;msg(`아쉬워요. 정답은 “${data.answer}”`)}save();draw()}catch{msg('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')}}
     $('del').onclick=()=>{if(!done){current.pop();msg('');draw()}};$('s').onclick=submit;
     fetch('/api/today').then(r=>r.json()).then(data=>{key='kk'+data.date;try{const state=JSON.parse(localStorage[key]||'null');if(state){hist=state.hist||[];done=state.done||0}}catch{}draw()}).catch(()=>msg('오늘의 게임 정보를 불러오지 못했어요.'));

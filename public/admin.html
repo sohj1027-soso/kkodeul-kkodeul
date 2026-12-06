@@ -14,11 +14,12 @@ button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointe
 let T=sessionStorage.t||(sessionStorage.t=prompt("관리자 토큰"));
 const api=(p,b)=>fetch("/api/admin/"+p,{method:b?"POST":"GET",headers:{authorization:"Bearer "+T},body:b&&JSON.stringify(b)}).then(r=>r.status==401?(sessionStorage.removeItem("t"),alert("토큰이 틀렸어요"),[]):r.json());
 async function load(){const w=await api("words");if(!Array.isArray(w))return;
- $p.innerHTML=w.filter(x=>x.status=="pending").map(x=>`<div class="it"><b>${x.word}</b><button onclick="ok(${x.id})">승인</button><button class="n" onclick="no(${x.id})">거부</button></div>`).join("")||"<small>대기 중인 제안이 없어요</small>";
- $a.innerHTML=w.filter(x=>x.status=="approved").map(x=>`<div class="it"><b>${x.word}</b><small>${x.scheduled_date}</small></div>`).join("")||"<small>없음</small>"}
+ const warn=x=>x.len!==12?` <small>⚠ ${x.len}칸</small>`:"";
+ $p.innerHTML=w.filter(x=>x.status=="pending").map(x=>`<div class="it"><b>${x.word}</b>${warn(x)}<button onclick="ok(${x.id})">승인</button><button class="n" onclick="no(${x.id})">거부</button></div>`).join("")||"<small>대기 중인 제안이 없어요</small>";
+ $a.innerHTML=w.filter(x=>x.status=="approved").map(x=>`<div class="it"><b>${x.word}</b>${warn(x)}<small>${x.scheduled_date}</small></div>`).join("")||"<small>없음</small>"}
 const $p=document.getElementById("p"),$a=document.getElementById("a");
-window.ok=async id=>{await api("approve",{id});load()};
+window.ok=async id=>{const r=await api("approve",{id});if(r.error)alert(r.error);load()};
 window.no=async id=>{await api("reject",{id,reason:prompt("거부 사유 (선택)")||""});load()};
-document.getElementById("gen").onclick=async e=>{e.target.textContent="생성 중…";const r=await api("generate",{});e.target.textContent=`AI 제안 받기 (+${r.added??0})`;load()};
+document.getElementById("gen").onclick=async e=>{e.target.textContent="생성 중…";try{const r=await api("generate",{});if(r.error)alert(r.error);e.target.textContent=`AI 제안 받기 (+${r.added??0})`}catch(err){alert("요청 실패: "+err.message);e.target.textContent="AI 제안 받기"}load()};
 load();
 </script></body></html>

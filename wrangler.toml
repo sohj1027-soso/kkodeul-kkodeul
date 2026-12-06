@@ -9,7 +9,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "kkodeul"
-database_id = "여기에-D1-ID"
+database_id = "dcd1acd6-f762-4060-b822-4875951f9fe1"
 
 [triggers]
 crons = ["0 15 * * *"]  # 매일 00:00 KST: 대기열 보충
