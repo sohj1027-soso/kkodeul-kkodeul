@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1117">
+<title>꼬들꼬들</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#2a313c;--tx:#e6edf3;--mut:#7d8590;--ok:#2ea86b;--pr:#d4a72c;--ab:#2b323c}
+@media(prefers-color-scheme:light){:root{--bg:#f6f7f9;--card:#fff;--line:#d8dde3;--tx:#1b1f24;--mut:#6b7480;--ab:#9aa3ad}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font-family:Pretendard,system-ui,-apple-system,"Noto Sans KR",sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+h1{margin:0;font-size:28px;letter-spacing:-.03em;font-weight:800}h1 span{color:var(--ok)}
+p.sub{margin:6px 0 24px;color:var(--mut);font-size:14px}
+#b{display:grid;gap:8px;width:100%;max-width:560px}
+.row{display:grid;grid-template-columns:repeat(12,1fr);gap:5px}
+.c{aspect-ratio:1;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:8px;background:var(--card);font-weight:700;font-size:clamp(11px,3.4vw,20px)}
+.c.typed{border-color:var(--mut)}.c.correct{background:var(--ok);border-color:var(--ok);color:#fff}
+.c.present{background:var(--pr);border-color:var(--pr);color:#fff}.c.absent{background:var(--ab);border-color:var(--ab);color:#fff}
+@media(max-width:520px){.row{grid-template-columns:repeat(6,1fr)}.row{row-gap:5px}.c{font-size:20px}}
+.in{display:flex;gap:8px;margin-top:22px;width:100%;max-width:560px}
+input{flex:1;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);font-size:18px;outline:none}
+input:focus{border-color:var(--ok)}button{padding:0 22px;border:0;border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+#m{min-height:24px;margin-top:14px;color:var(--mut);font-size:15px;text-align:center}
+</style></head><body>
+<h1>꼬들<span>꼬들</span></h1><p class="sub">하루 한 단어 · 12칸 · 6번의 기회</p>
+<div id="b"></div>
+<div class="in"><input id="i" placeholder="단어를 입력하세요" autocomplete="off" autofocus><button id="s">확인</button></div>
+<div id="m"></div>
+<script>
+const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",JUNG="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ",JONG=" ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+const SP={ㅘ:"ㅗㅏ",ㅙ:"ㅗㅐ",ㅚ:"ㅗㅣ",ㅝ:"ㅜㅓ",ㅞ:"ㅜㅔ",ㅟ:"ㅜㅣ",ㅢ:"ㅡㅣ",ㄳ:"ㄱㅅ",ㄵ:"ㄴㅈ",ㄶ:"ㄴㅎ",ㄺ:"ㄹㄱ",ㄻ:"ㄹㅁ",ㄼ:"ㄹㅂ",ㄽ:"ㄹㅅ",ㄾ:"ㄹㅌ",ㄿ:"ㄹㅍ",ㅀ:"ㄹㅎ",ㅄ:"ㅂㅅ"};
+const jamo=s=>[...s].flatMap(c=>{const n=c.charCodeAt(0)-44032;if(n<0||n>11171)return SP[c]?[...SP[c]]:[c];
+ return [CHO[n/588|0],JUNG[(n%588)/28|0],JONG[n%28]].filter(x=>x!==" ").flatMap(x=>SP[x]?[...SP[x]]:[x])});
+const $=id=>document.getElementById(id);let hist=[],done=0,key="kk";
+const msg=t=>$("m").textContent=t,save=()=>{try{localStorage[key]=JSON.stringify({hist,done})}catch{}};
+function draw(){const b=$("b");b.innerHTML="";for(let i=0;i<6;i++){const row=document.createElement("div");row.className="row";
+ const h=hist[i],cur=i===hist.length&&!done?jamo($("i").value):null;
+ for(let k=0;k<12;k++){const c=document.createElement("div");c.className="c";
+  if(h){c.textContent=h.g[k];c.classList.add(h.r[k])}else if(cur&&cur[k]){c.textContent=cur[k];c.classList.add("typed")}row.append(c)}b.append(row)}}
+async function submit(){if(done)return;const v=$("i").value.trim(),g=jamo(v);
+ if(g.length!==12)return msg(`12칸을 채워주세요 (${g.length}/12)`);
+ const last=hist.length===5,r=await fetch("/api/guess",{method:"POST",body:JSON.stringify({guess:v,last})}),d=await r.json();
+ if(!r.ok)return msg(d.error);hist.push({g,r:d.res});$("i").value="";msg("");
+ if(d.res.every(x=>x==="correct")){done=1;msg(`🎉 ${hist.length}번 만에 정답! — ${d.answer}`)}else if(last){done=1;msg(`아쉬워요. 정답은 “${d.answer}”`)}
+ save();draw()}
+$("i").addEventListener("input",draw);$("i").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)submit()});$("s").onclick=submit;
+fetch("/api/today").then(r=>r.json()).then(d=>{key="kk"+d.date;try{const s=JSON.parse(localStorage[key]||"null");if(s){hist=s.hist;done=s.done}}catch{}draw()});
+draw();
+</script></body></html>

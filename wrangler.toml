@@ -1,0 +1,15 @@
+name = "kkodeul-kkodeul"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kkodeul"
+database_id = "여기에-D1-ID"
+
+[triggers]
+crons = ["0 15 * * *"]  # 매일 00:00 KST: 대기열 보충

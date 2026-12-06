@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>꼬들꼬들 관리자</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#2a313c;--tx:#e6edf3;--mut:#7d8590;--ok:#2ea86b;--no:#d9534f}
+@media(prefers-color-scheme:light){:root{--bg:#f6f7f9;--card:#fff;--line:#d8dde3;--tx:#1b1f24;--mut:#6b7480}}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Pretendard,system-ui,"Noto Sans KR",sans-serif;padding:28px 16px;display:flex;justify-content:center}
+main{width:100%;max-width:560px}h1{font-size:22px;margin:0 0 18px}h2{font-size:14px;color:var(--mut);margin:26px 0 8px}
+.it{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.it b{flex:1;font-size:18px}.it small{color:var(--mut)}
+button{border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;color:#fff;background:var(--ok)}button.n{background:var(--no)}button.g{background:var(--line);color:var(--tx)}
+</style></head><body><main><h1>꼬들꼬들 · 제시어 관리</h1>
+<button class="g" id="gen">AI 제안 받기</button>
+<h2>승인 대기</h2><div id="p"></div><h2>예정된 제시어</h2><div id="a"></div></main>
+<script>
+let T=sessionStorage.t||(sessionStorage.t=prompt("관리자 토큰"));
+const api=(p,b)=>fetch("/api/admin/"+p,{method:b?"POST":"GET",headers:{authorization:"Bearer "+T},body:b&&JSON.stringify(b)}).then(r=>r.status==401?(sessionStorage.removeItem("t"),alert("토큰이 틀렸어요"),[]):r.json());
+async function load(){const w=await api("words");if(!Array.isArray(w))return;
+ $p.innerHTML=w.filter(x=>x.status=="pending").map(x=>`<div class="it"><b>${x.word}</b><button onclick="ok(${x.id})">승인</button><button class="n" onclick="no(${x.id})">거부</button></div>`).join("")||"<small>대기 중인 제안이 없어요</small>";
+ $a.innerHTML=w.filter(x=>x.status=="approved").map(x=>`<div class="it"><b>${x.word}</b><small>${x.scheduled_date}</small></div>`).join("")||"<small>없음</small>"}
+const $p=document.getElementById("p"),$a=document.getElementById("a");
+window.ok=async id=>{await api("approve",{id});load()};
+window.no=async id=>{await api("reject",{id,reason:prompt("거부 사유 (선택)")||""});load()};
+document.getElementById("gen").onclick=async e=>{e.target.textContent="생성 중…";const r=await api("generate",{});e.target.textContent=`AI 제안 받기 (+${r.added??0})`;load()};
+load();
+</script></body></html>
